@@ -239,6 +239,7 @@ public final class com.mapconductor.geojson.GeoJSONTileRenderer implements com.m
   public final com.mapconductor.geojson.GeoJSONTileRenderer$GeoJSONHitTestResult hitTest(double, double, java.lang.Double, java.lang.Double);
   public final com.mapconductor.geojson.GeoJSONFeature hitTestFeature(double, double, java.lang.Double, java.lang.Double);
   public byte[] renderTile(com.mapconductor.core.tileserver.TileRequest, kotlin.jvm.functions.Function0<java.lang.Boolean>);
+  public void prepareTile(com.mapconductor.core.tileserver.TileRequest, kotlin.jvm.functions.Function0<java.lang.Boolean>);
   public com.mapconductor.geojson.GeoJSONTileRenderer();
 }
 public final class com.mapconductor.geojson.GeoJSONTileRenderer$Companion {
