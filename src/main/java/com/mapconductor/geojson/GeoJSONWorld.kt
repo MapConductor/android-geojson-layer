@@ -133,6 +133,43 @@ internal object GeoJSONWorld {
             (ay < minY && by < minY) ||
             (ay > maxY && by > maxY)
 
+    /**
+     * [toWorldGeometry] の逆。全フィーチャーに両方の座標を持たせずに、クリックされた
+     * フィーチャーへジオメトリを返すために使う。[type] は元のジオメトリの型。
+     * 入れ子のコレクションに入った面の集まりは MultiPolygon として返る。
+     */
+    fun fromWorldGeometry(
+        world: WorldGeometry,
+        type: kotlin.reflect.KClass<out GeoJSONGeometry>? = null,
+    ): GeoJSONGeometry {
+        fun ring(coords: DoubleArray): List<LonLat> =
+            (0 until coords.size / 2).map { i -> LonLat(worldToLon(coords[i * 2]), worldToLat(coords[i * 2 + 1])) }
+        return when (world) {
+            is WorldGeometry.Point -> GeoJSONGeometry.Point(worldToLon(world.wx), worldToLat(world.wy))
+            is WorldGeometry.Points ->
+                GeoJSONGeometry.MultiPoint(ring(world.points).map { GeoJSONGeometry.Point(it.longitude, it.latitude) })
+            is WorldGeometry.Line ->
+                if (type == GeoJSONGeometry.LineString::class || (type == null && world.rings.size == 1)) {
+                    GeoJSONGeometry.LineString(world.rings.firstOrNull()?.let { ring(it.coords) } ?: emptyList())
+                } else {
+                    GeoJSONGeometry.MultiLineString(world.rings.map { ring(it.coords) })
+                }
+            is WorldGeometry.Polygon -> GeoJSONGeometry.Polygon(world.rings.map { ring(it.coords) })
+            is WorldGeometry.Collection ->
+                if (type != GeoJSONGeometry.GeometryCollection::class &&
+                    world.parts.isNotEmpty() &&
+                    world.parts.all { it is WorldGeometry.Polygon }
+                ) {
+                    GeoJSONGeometry.MultiPolygon(
+                        world.parts.map { part -> (part as WorldGeometry.Polygon).rings.map { ring(it.coords) } },
+                    )
+                } else {
+                    GeoJSONGeometry.GeometryCollection(world.parts.map { fromWorldGeometry(it) })
+                }
+            WorldGeometry.Empty -> GeoJSONGeometry.Empty
+        }
+    }
+
     fun toWorldGeometry(geometry: GeoJSONGeometry): WorldGeometry =
         when (geometry) {
             is GeoJSONGeometry.Point ->
