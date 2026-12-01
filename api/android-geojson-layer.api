@@ -304,6 +304,7 @@ public final class com.mapconductor.geojson.GeoJSONWorld {
   public final double worldToLat(double);
   public final float toPixel(double, double, double);
   public final boolean segmentOutside(double, double, double, double, double, double, double, double);
+  public final com.mapconductor.geojson.GeoJSONGeometry fromWorldGeometry(com.mapconductor.geojson.WorldGeometry, kotlin.reflect.KClass<? extends com.mapconductor.geojson.GeoJSONGeometry>);
   public final com.mapconductor.geojson.WorldGeometry toWorldGeometry(com.mapconductor.geojson.GeoJSONGeometry);
   public final com.mapconductor.geojson.WorldBounds computeBounds(com.mapconductor.geojson.WorldGeometry);
   public final double distanceSq(double, double, double, double);
@@ -334,20 +335,24 @@ public final class com.mapconductor.geojson.LonLat {
   public boolean equals(java.lang.Object);
 }
 public final class com.mapconductor.geojson.RenderFeature {
-  public com.mapconductor.geojson.RenderFeature(com.mapconductor.geojson.GeoJSONFeature, com.mapconductor.geojson.WorldGeometry, com.mapconductor.geojson.WorldBounds, android.graphics.Paint, android.graphics.Paint, float);
+  public com.mapconductor.geojson.RenderFeature(com.mapconductor.geojson.GeoJSONFeature, kotlin.reflect.KClass<? extends com.mapconductor.geojson.GeoJSONGeometry>, com.mapconductor.geojson.WorldGeometry, com.mapconductor.geojson.WorldBounds, boolean, android.graphics.Paint, android.graphics.Paint, float);
   public final com.mapconductor.geojson.GeoJSONFeature getSource();
+  public final kotlin.reflect.KClass<? extends com.mapconductor.geojson.GeoJSONGeometry> getSourceGeometryType();
   public final com.mapconductor.geojson.WorldGeometry getWorldGeometry();
   public final com.mapconductor.geojson.WorldBounds getBounds();
+  public final boolean getFilled();
   public final android.graphics.Paint getFillPaint();
   public final android.graphics.Paint getStrokePaint();
   public final float getPointRadius();
   public final com.mapconductor.geojson.GeoJSONFeature component1();
-  public final com.mapconductor.geojson.WorldGeometry component2();
-  public final com.mapconductor.geojson.WorldBounds component3();
-  public final android.graphics.Paint component4();
-  public final android.graphics.Paint component5();
-  public final float component6();
-  public final com.mapconductor.geojson.RenderFeature copy(com.mapconductor.geojson.GeoJSONFeature, com.mapconductor.geojson.WorldGeometry, com.mapconductor.geojson.WorldBounds, android.graphics.Paint, android.graphics.Paint, float);
+  public final kotlin.reflect.KClass<? extends com.mapconductor.geojson.GeoJSONGeometry> component2();
+  public final com.mapconductor.geojson.WorldGeometry component3();
+  public final com.mapconductor.geojson.WorldBounds component4();
+  public final boolean component5();
+  public final android.graphics.Paint component6();
+  public final android.graphics.Paint component7();
+  public final float component8();
+  public final com.mapconductor.geojson.RenderFeature copy(com.mapconductor.geojson.GeoJSONFeature, kotlin.reflect.KClass<? extends com.mapconductor.geojson.GeoJSONGeometry>, com.mapconductor.geojson.WorldGeometry, com.mapconductor.geojson.WorldBounds, boolean, android.graphics.Paint, android.graphics.Paint, float);
   public java.lang.String toString();
   public int hashCode();
   public boolean equals(java.lang.Object);
