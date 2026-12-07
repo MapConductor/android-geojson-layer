@@ -15,7 +15,8 @@ internal data class GeometryHit(
  * 点・線・面で判定が違う:
  * - 点と線は**許容距離**で拾う。1px の線をピクセル単位で当てるのは無理なので、
  *   世界座標での余裕（既定 0.0002 ≒ 赤道で 72m、ズーム 14 で 3〜5px）を持たせる。
- * - 面は内外判定（交差数の偶奇）。穴の中は当たりにしない。
+ * - 面は内外判定（交差数の偶奇）。穴の中は当たりにしない。許容距離を指定したときの
+ *   扱いは [hitTestGeometry] を参照。
  *
  * 走査は**後ろから**行う。あとに描いたものが上に見えるので、上にあるものを先に返す。
  *
@@ -42,10 +43,18 @@ internal class GeoJSONHitTester {
         for (idx in candidates.asReversed()) {
             val feature = features[idx]
             if (!feature.bounds.intersects(wx - tolerance, wy - tolerance, wx + tolerance, wy + tolerance)) continue
-            val hit = hitTestGeometry(wx, wy, feature.worldGeometry, lineTolSq, pointTolSq)
+            val hit = hitTestGeometry(wx, wy, feature.worldGeometry, lineTolSq, pointTolSq, feature.filled)
             if (hit != null) {
                 return GeoJSONTileRenderer.GeoJSONHitTestResult(
-                    feature = feature.source,
+                    // 描画用には緯度経度を捨てているので、当たった 1 件にだけ世界座標から作り直して渡す。
+                    feature =
+                        feature.source.copy(
+                            geometry =
+                                GeoJSONWorld.fromWorldGeometry(
+                                    feature.worldGeometry,
+                                    feature.sourceGeometryType,
+                                ),
+                        ),
                     position =
                         com.mapconductor.core.features.GeoPoint.fromLongLat(
                             longitude = GeoJSONWorld.worldToLon(hit.wx),
@@ -57,12 +66,19 @@ internal class GeoJSONHitTester {
         return null
     }
 
-    private fun hitTestGeometry(
+    /**
+     * [filled]: 面が見える塗りで描かれている。塗りのある面は内側のどこでも当たり、
+     * 許容距離が指定されていれば輪郭の近くでも当たる。塗りのない面（輪郭だけ）は
+     * 許容距離が指定されたとき輪郭の近くだけで当たる。境界線の内側をクリックしたら
+     * 下にあるものへ届くようにするため。
+     */
+    internal fun hitTestGeometry(
         wx: Double,
         wy: Double,
         geometry: WorldGeometry,
         lineTolSq: Double? = null,
         pointTolSq: Double? = null,
+        filled: Boolean = false,
     ): GeometryHit? =
         when (geometry) {
             is WorldGeometry.Point -> {
@@ -79,26 +95,24 @@ internal class GeoJSONHitTester {
             is WorldGeometry.Line -> hitTestRings(wx, wy, geometry.rings, lineTolSq)
 
             is WorldGeometry.Polygon -> {
-                // lineTolSq が指定されたときは「輪郭に近いか」を見る（線として扱う）。
-                if (lineTolSq != null) {
-                    hitTestRings(wx, wy, geometry.rings, lineTolSq)
-                } else {
-                    val rings = geometry.rings
-                    if (rings.isNotEmpty() &&
+                val rings = geometry.rings
+                val inside = {
+                    rings.isNotEmpty() &&
                         pointInRing(wx, wy, rings[0].coords) &&
                         rings.drop(1).none { hole -> pointInRing(wx, wy, hole.coords) }
-                    ) {
-                        GeometryHit(wx, wy, 0.0)
-                    } else {
-                        null
-                    }
+                }
+                when {
+                    lineTolSq == null -> if (inside()) GeometryHit(wx, wy, 0.0) else null
+                    filled && inside() -> GeometryHit(wx, wy, 0.0)
+                    // 許容距離が指定されたときは「輪郭に近いか」も見る（線として扱う）。
+                    else -> hitTestRings(wx, wy, rings, lineTolSq)
                 }
             }
 
             is WorldGeometry.Collection -> {
                 var best: GeometryHit? = null
                 for (part in geometry.parts) {
-                    val hit = hitTestGeometry(wx, wy, part, lineTolSq, pointTolSq)
+                    val hit = hitTestGeometry(wx, wy, part, lineTolSq, pointTolSq, filled)
                     if (hit != null && (best == null || hit.distanceSq < best.distanceSq)) best = hit
                 }
                 best

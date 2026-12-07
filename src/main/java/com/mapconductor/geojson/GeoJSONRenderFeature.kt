@@ -8,12 +8,17 @@ import android.graphics.Paint
  * 元の緯度経度ジオメトリは**捨てる**（`source` は `GeoJSONGeometry.Empty` に
  * 差し替える）。座標は `worldGeometry` が世界座標で持っており、描画も当たり判定も
  * そちらを使う。両方持つとメモリが倍になり、大きなデータで複数のレンダラを
- * 使うと OOM になる。
+ * 使うと OOM になる。クリックされたフィーチャーにだけ、世界座標から作り直した
+ * ジオメトリを渡す（[GeoJSONWorld.fromWorldGeometry]）。
  */
 internal data class RenderFeature(
     val source: GeoJSONFeature,
+    /** 捨てたジオメトリの型。クリックされたフィーチャーへ元の型で作り直して渡すのに使う。 */
+    val sourceGeometryType: kotlin.reflect.KClass<out GeoJSONGeometry>,
     val worldGeometry: WorldGeometry,
     val bounds: WorldBounds,
+    /** 塗りが見える。面は輪郭だけでなく内側でも当たる。 */
+    val filled: Boolean,
     val fillPaint: Paint,
     val strokePaint: Paint?,
     val pointRadius: Float,
@@ -98,8 +103,10 @@ internal object GeoJSONRenderFeatureBuilder {
         val worldGeometry = GeoJSONWorld.toWorldGeometry(geometry)
         return RenderFeature(
             source = source.copy(geometry = GeoJSONGeometry.Empty),
+            sourceGeometryType = geometry::class,
             worldGeometry = worldGeometry,
             bounds = GeoJSONWorld.computeBounds(worldGeometry),
+            filled = android.graphics.Color.alpha(fillColor) > 0,
             fillPaint = fillPaint,
             strokePaint = strokePaint,
             pointRadius = pointRadius,
